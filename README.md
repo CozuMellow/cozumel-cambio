@@ -1,0 +1,14 @@
+# cozumel-cambio
+
+Tipo de cambio de **casa de cambio** en Cozumel para la guía **Cozumel Like a Local · CozuMellow**.
+
+`cambio.json` guarda los precios de **Divisas San Jorge** (casa de cambio) en su sucursal más cercana a
+Cozumel, tal como los muestra su página [sanjorgecc.com.mx](https://www.sanjorgecc.com.mx/index.php):
+
+- `compra`: pesos que te dan por cada dólar (o euro, etc.) que les vendes. Es el que usa el convertidor de la guía.
+- `venta`: pesos que pagas por cada dólar que les compras.
+- `actualizado`: fecha y hora en que San Jorge publicó esos precios.
+
+Se actualiza **cada hora** con GitHub Actions (`.github/workflows/actualizar.yml`), que ejecuta
+`actualizar_cambio.py` y solo hace commit si cambió algún precio o la fecha.
+El tipo de cambio es informativo: en ventanilla puede variar durante el día.

@@ -1,0 +1,32 @@
+name: Actualizar tipo de cambio
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # cada hora, al minuto 17
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Leer San Jorge
+        run: python3 -I actualizar_cambio.py
+      - name: Guardar si cambió
+        run: |
+          # "revisado" cambia siempre; solo se guarda si cambió otra cosa.
+          if git diff --quiet -I '"revisado"' -- cambio.json; then
+            echo "Sin cambios"; git checkout -- cambio.json; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cambio.json
+          git commit -m "Tipo de cambio $(python3 -c 'import json;print(json.load(open("cambio.json"))["actualizado"])')"
+          git push
