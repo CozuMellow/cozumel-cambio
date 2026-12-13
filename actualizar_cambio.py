@@ -14,6 +14,9 @@ from pathlib import Path
 
 BASE = "https://www.sanjorgecc.com.mx/site/"
 LAT, LON = 20.5107, -86.9493          # centro de San Miguel de Cozumel
+# Sucursales de Cozumel que muestra su página a quien está en la isla ("Cozumel 3"). distancia.php con el
+# centro de San Miguel devolvía la 39, que usa precios de otra plaza (más altos). Se usan estas primero.
+SUCURSALES_COZUMEL = ["151", "55"]
 UA = {"User-Agent": "Mozilla/5.0 (CozuMellow guide updater)", "Referer": "https://www.sanjorgecc.com.mx/index.php"}
 
 def get(url, data=None, headers=None):
@@ -21,13 +24,25 @@ def get(url, data=None, headers=None):
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 
-suc = get(f"{BASE}distancia.php?latitude={LAT}&longitude={LON}").strip()
-if not suc.isdigit():
-    sys.exit(f"distancia.php no devolvió una sucursal: {suc[:80]!r}")
+def precios(suc):
+    b = uuid.uuid4().hex
+    body = (f"--{b}\r\nContent-Disposition: form-data; name=\"accion\"\r\n\r\n{suc}\r\n--{b}--\r\n").encode()
+    return json.loads(get(BASE + "getInfoAjax.php", body, {"Content-Type": f"multipart/form-data; boundary={b}"}))
 
-b = uuid.uuid4().hex
-body = (f"--{b}\r\nContent-Disposition: form-data; name=\"accion\"\r\n\r\n{suc}\r\n--{b}--\r\n").encode()
-datos = json.loads(get(BASE + "getInfoAjax.php", body, {"Content-Type": f"multipart/form-data; boundary={b}"}))
+datos, suc = None, ""
+for s_ in SUCURSALES_COZUMEL:
+    try:
+        d_ = precios(s_)
+        if any(x.get("divisa") == "USD" for x in d_):
+            datos, suc = d_, s_
+            break
+    except Exception as e:
+        print(f"Sucursal {s_}: {e}")
+if datos is None:  # respaldo: la más cercana al centro, como antes
+    suc = get(f"{BASE}distancia.php?latitude={LAT}&longitude={LON}").strip()
+    if not suc.isdigit():
+        sys.exit(f"distancia.php no devolvió una sucursal: {suc[:80]!r}")
+    datos = precios(suc)
 
 divisas, fecha = {}, ""
 for d in datos:
