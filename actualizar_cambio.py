@@ -57,6 +57,33 @@ usd = divisas.get("USD")
 if not usd or not (10 <= usd["compra"] <= 40) or usd["venta"] - usd["compra"] > 4:
     sys.exit(f"Tipo de cambio del dólar fuera de lo normal: {usd}")
 
+# Control con el precio oficial del dólar: si San Jorge publica algo muy lejos de la referencia
+# del mercado (Banco Central Europeo vía Frankfurter, o ExchangeRate-API), no se guarda y se queda
+# el último precio bueno. Si ninguna referencia responde, se sigue sin el control.
+MAX_DIF = 0.15   # 15 % entre el promedio compra/venta de San Jorge y la referencia
+
+def referencia():
+    fuentes = [("Frankfurter (BCE)", "https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN", lambda j: j["rates"]["MXN"]),
+               ("ExchangeRate-API", "https://open.er-api.com/v6/latest/USD", lambda j: j["rates"]["MXN"])]
+    for nombre, url, leer in fuentes:
+        try:
+            v = float(leer(json.loads(get(url))))
+            if 10 <= v <= 40:
+                return nombre, v
+        except Exception as e:
+            print(f"Referencia {nombre} no disponible: {e}")
+    return None, None
+
+ref_nombre, ref = referencia()
+if ref:
+    medio = (usd["compra"] + usd["venta"]) / 2
+    dif = (medio - ref) / ref
+    print(f"Referencia {ref_nombre}: {ref:.4f} · San Jorge promedio {medio:.4f} ({dif:+.1%})")
+    if abs(dif) > MAX_DIF or usd["compra"] > ref * 1.05:
+        sys.exit(f"San Jorge fuera de rango contra la referencia ({ref_nombre} {ref:.4f}): {usd}. No se actualiza.")
+else:
+    print("Sin referencia oficial disponible; se guarda sin el control.")
+
 ahora = datetime.now(timezone(timedelta(hours=-5))).strftime("%Y-%m-%dT%H:%M")
 salida = {"fuente": "Divisas San Jorge Casa de Cambio · sanjorgecc.com.mx", "sucursal": suc,
           "actualizado": fecha[:16], "divisas": divisas, "revisado": ahora}

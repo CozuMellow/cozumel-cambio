@@ -11,4 +11,7 @@ Cozumel (la 151, con la 55 de respaldo; son las que su página muestra en la isl
 
 Se actualiza **cada hora** con GitHub Actions (`.github/workflows/actualizar.yml`), que ejecuta
 `actualizar_cambio.py` y solo hace commit si cambió algún precio o la fecha.
+Antes de guardar, compara el promedio compra/venta de San Jorge con el precio de referencia del dólar
+(Banco Central Europeo vía Frankfurter; respaldo ExchangeRate-API). Si se aleja más de 15 %, no guarda nada,
+se queda el último precio bueno y la ejecución de GitHub Actions marca error.
 El tipo de cambio es informativo: en ventanilla puede variar durante el día.
