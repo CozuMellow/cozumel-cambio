@@ -1,7 +1,7 @@
 {
   "fuente": "Divisas San Jorge Casa de Cambio · sanjorgecc.com.mx",
   "sucursal": "151",
-  "actualizado": "2026-12-17 18:30",
+  "actualizado": "2026-12-18 00:30",
   "divisas": {
     "CAD": {
       "compra": 12.0,
@@ -24,5 +24,5 @@
       "venta": 19.5
     }
   },
-  "revisado": "2026-12-17T19:44"
+  "revisado": "2026-12-18T01:38"
 }
